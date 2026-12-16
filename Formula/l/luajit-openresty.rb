@@ -1,8 +1,8 @@
 class LuajitOpenresty < Formula
   desc "OpenResty's Branch of LuaJIT 2"
   homepage "https://github.com/openresty/luajit2"
-  url "https://github.com/openresty/luajit2/archive/refs/tags/v2.1-20240815.tar.gz"
-  sha256 "9e59ec13c301c8b2855838b1248def49ef348a3e7563fabef677431706718145"
+  url "https://github.com/openresty/luajit2/archive/refs/tags/v2.1-20261117.tar.gz"
+  sha256 "dcc413a1bef46447cbd9172a38c02618c2bb9cb6b193c91d28ae197a347b693c"
   license "MIT"
   version_scheme 1
   head "https://github.com/openresty/luajit2.git", branch: "v2.1-agentzh"
@@ -18,18 +18,15 @@ class LuajitOpenresty < Formula
     regex(/^v?(\d+(?:[.-]\d+)+[^{}]*)/i)
   end
 
-  bottle do
-    sha256 cellar: :any,                 arm64_sequoia:  "9c2e139304a9347e068016dd6af5737aaa36cf3ed365588afa0b0fae3342783c"
-    sha256 cellar: :any,                 arm64_sonoma:   "eac811d2f355e1846053077673547f049dd2c66eaad2ff7af9f54d2505a3a5dd"
-    sha256 cellar: :any,                 arm64_ventura:  "52bf7212e60a2949c0228e2e2fec5e9734486c9a2b5266f183ae44f740d96a4e"
-    sha256 cellar: :any,                 arm64_monterey: "c0b81bc5cd12816bf56cba7c0c43b791dd91612124e965cb9b66e80ae2f24a42"
-    sha256 cellar: :any,                 sonoma:         "ce52d5d4eed84b74712f1e782d6e5b579261493ba6711b669203dcd87cf55ac5"
-    sha256 cellar: :any,                 ventura:        "3e4c46f731bd3041222e133cc355fc3e8b2e58776de801c8ea7568a6edab3b68"
-    sha256 cellar: :any,                 monterey:       "ab0c92ffc07e0245dc9a9d85d3c9b188f799368dd9dfd3e6bf74a8c9cd719df0"
-    sha256 cellar: :any_skip_relocation, x86_64_linux:   "a03a571669285b5c8ccef6b1258febde897c5983f750bd39bc00201e8f495451"
-  end
 
   keg_only "it conflicts with the LuaJIT formula"
+
+  bottle do
+    root_url "https://github.com/sclsj/homebrew-12/releases/download/monterey-arm64-batch-49894207628"
+    sha256 cellar: :any, arm64_monterey: "5056a81654e45f11976c5f781f6ed07cb7c48cbd31a184db9a8e9f8cc5cfd721"
+  end
+
+  deny_network_access!
 
   def install
     # 1 - Override the hardcoded gcc.
@@ -74,10 +71,10 @@ class LuajitOpenresty < Formula
   end
 
   test do
-    system bin/"luajit", "-e", <<~EOS
+    system bin/"luajit", "-e", <<~LUA
       local ffi = require("ffi")
       ffi.cdef("int printf(const char *fmt, ...);")
       ffi.C.printf("Hello %s!\\n", "#{ENV["USER"]}")
-    EOS
+    LUA
   end
 end
