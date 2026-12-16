@@ -1,40 +1,31 @@
 class Ncurses < Formula
   desc "Text-based UI library"
   homepage "https://invisible-island.net/ncurses/announce.html"
-  url "https://ftp.gnu.org/gnu/ncurses/ncurses-6.5.tar.gz"
-  mirror "https://invisible-mirror.net/archives/ncurses/ncurses-6.5.tar.gz"
-  mirror "ftp://ftp.invisible-island.net/ncurses/ncurses-6.5.tar.gz"
-  mirror "https://ftpmirror.gnu.org/ncurses/ncurses-6.5.tar.gz"
-  sha256 "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
-  license "MIT"
+  url "https://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
+  mirror "https://ftpmirror.gnu.org/ncurses/ncurses-6.6.tar.gz"
+  mirror "http://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
+  sha256 "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+  license "X11-distribute-modifications-variant"
 
-  bottle do
-    sha256 arm64_sequoia:  "4a529cb864994c26766c55ae8e506297523b36319e0f5f5af0faf8250a451f77"
-    sha256 arm64_sonoma:   "ee5253473badfa0701deac8e9973a7358c761dd287f0d748f753130a7a6d2705"
-    sha256 arm64_ventura:  "b79562983390463a00077616c6b3e460aa170bdca43f32839af802aac594aae0"
-    sha256 arm64_monterey: "75db7bcba54b3acdb36b0dd08f0ce0a0631f7bfda83da3877aab35242ff7276a"
-    sha256 sonoma:         "eb22b3753261f99aa36f5d9e1511a0bca5ea70cd645f7068af2ac5514aafd6a7"
-    sha256 ventura:        "d6316fb9989753d52db231cc4dfe20746c5e2b6dced2ba6136ad1f11e99814aa"
-    sha256 monterey:       "9c262007804eca602c67d686878778051d2ff813237d6805665831a1ea705477"
-    sha256 x86_64_linux:   "7c49662d0f319baec24475d38210b2f9c754b2ec1d21a4a3ff39ce81d8605f03"
+  livecheck do
+    url "https://invisible-mirror.net/archives/ncurses/"
+    regex(/href=.*?ncurses[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
+
 
   keg_only :provided_by_macos
 
-  depends_on "pkg-config" => :build
-
-  on_linux do
-    depends_on "gpatch" => :build
+  bottle do
+    root_url "https://github.com/sclsj/homebrew-12/releases/download/monterey-arm64-batch-49821129554"
+    sha256 cellar: "/opt/homebrew/Cellar", arm64_monterey: "2630005b28fff546df39066f04a7e3df7726c7a55a51c346c895078c1ff8e4bd"
   end
 
+  deny_network_access!
+
   def install
-    # Workaround for
-    # macOS: mkdir: /usr/lib/pkgconfig:/opt/homebrew/Library/Homebrew/os/mac/pkgconfig/12: Operation not permitted
-    # Linux: configure: error: expected a pathname, not ""
-    (lib/"pkgconfig").mkpath
+    ENV.delete("TERMINFO")
 
     args = [
-      "--prefix=#{prefix}",
       "--enable-pc-files",
       "--with-pkg-config-libdir=#{lib}/pkgconfig",
       "--enable-sigwinch",
@@ -47,7 +38,7 @@ class Ncurses < Formula
     ]
     args << "--with-terminfo-dirs=#{share}/terminfo:/etc/terminfo:/lib/terminfo:/usr/share/terminfo" if OS.linux?
 
-    system "./configure", *args
+    system "./configure", *args, *std_configure_args
     system "make", "install"
     make_libncurses_symlinks
 
