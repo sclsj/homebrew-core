@@ -1,20 +1,20 @@
 class Libffcall < Formula
   desc "GNU Foreign Function Interface library"
   homepage "https://www.gnu.org/software/libffcall/"
-  url "https://ftp.gnu.org/gnu/libffcall/libffcall-2.5.tar.gz"
-  mirror "https://ftpmirror.gnu.org/gnu/libffcall/libffcall-2.5.tar.gz"
-  sha256 "7f422096b40498b1389093955825f141bb67ed6014249d884009463dc7846879"
+  url "https://ftpmirror.gnu.org/libffcall/libffcall-2.6.tar.gz"
+  mirror "https://ftp.gnu.org/gnu/libffcall/libffcall-2.6.tar.gz"
+  sha256 "7e3951d642a1884adaf7f15c60df1bf8fbde686daa9fa69df1a514471b8cff39"
   license "GPL-2.0-or-later"
 
+
+  conflicts_with "epics-base", because: "both install `callback.h` header"
+
   bottle do
-    sha256 cellar: :any,                 arm64_sonoma:   "ec1b54aeab6d34a9ab35e7e376ed02847f08a29de71a3d4768fa96954327127c"
-    sha256 cellar: :any,                 arm64_ventura:  "958171b0bcdc0974726cfff41c6de58c7e4f90017b4fb9d881b968e8d1612fdf"
-    sha256 cellar: :any,                 arm64_monterey: "89ae257133dd08f737b51cafdbb62ee4aa5d6896d21f78e95673985a6639d265"
-    sha256 cellar: :any,                 sonoma:         "39a00f8aa8c633d254f3dd8de7cd584e825a71d135b9ca3455dad8b1efe4169f"
-    sha256 cellar: :any,                 ventura:        "ad7787776409d59f5b45119a6b799af71c09a7ab6f50970e4b563cb1b6d5e150"
-    sha256 cellar: :any,                 monterey:       "d625f99cb896c08b3aeccfda72807c229e079f923f83be78a96d9d0433d47a03"
-    sha256 cellar: :any_skip_relocation, x86_64_linux:   "5d42265685ccd225935b647212b027cabcf753fdd4c7f2596d9e30f3be1e8d40"
+    root_url "https://github.com/sclsj/homebrew-12/releases/download/monterey-arm64-batch-49876016589"
+    sha256 cellar: :any, arm64_monterey: "7353d444b1b006459be6df5ca74ea5eac6c740240f1f06fc1652731298e8fa23"
   end
+
+  deny_network_access!
 
   def install
     ENV.deparallelize
@@ -24,7 +24,7 @@ class Libffcall < Formula
   end
 
   test do
-    (testpath/"callback.c").write <<~EOS
+    (testpath/"callback.c").write <<~C
       #include <stdio.h>
       #include <callback.h>
 
@@ -45,7 +45,7 @@ class Libffcall < Formula
         free_callback(callback);
         return 0;
       }
-    EOS
+    C
     flags = ["-L#{lib}", "-lffcall", "-I#{lib}/libffcall-#{version}/include"]
     system ENV.cc, "-o", "callback", "callback.c", *(flags + ENV.cflags.to_s.split)
     output = shell_output("#{testpath}/callback")
