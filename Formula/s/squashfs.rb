@@ -1,8 +1,8 @@
 class Squashfs < Formula
   desc "Compressed read-only file system for Linux"
   homepage "https://github.com/plougher/squashfs-tools"
-  url "https://github.com/plougher/squashfs-tools/archive/refs/tags/4.6.1.tar.gz"
-  sha256 "94201754b36121a9f022a190c75f718441df15402df32c2b520ca331a107511c"
+  url "https://github.com/plougher/squashfs-tools/archive/refs/tags/4.7.5.tar.gz"
+  sha256 "547b7b7f4d2e44bf91b6fc554664850c69563701deab9fd9cd7e21f694c88ea6"
   license "GPL-2.0-or-later"
   head "https://github.com/plougher/squashfs-tools.git", branch: "master"
 
@@ -12,18 +12,6 @@ class Squashfs < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
-  bottle do
-    sha256 cellar: :any,                 arm64_sequoia:  "e18983058459bb34a878aa55400fdb33fffe5dd01d7ed52601f8228cb1e3d8f2"
-    sha256 cellar: :any,                 arm64_sonoma:   "21f37d4cd4db720d9c1f15ce0cad88397a816b7801f30d715cf2f28fc91df08d"
-    sha256 cellar: :any,                 arm64_ventura:  "2d8bf130f1b58fa03252b6cccbab2f0d4ffa600b33996a40e61d91d73f7fd55f"
-    sha256 cellar: :any,                 arm64_monterey: "6cef6a569617ae5135c3eb170ee09f7fea7736da13b953f2efb44d024e947a4e"
-    sha256 cellar: :any,                 arm64_big_sur:  "fd3ad11d7192e0faad3906f5556aca470d2b8404ce07f6cded1514af2c286689"
-    sha256 cellar: :any,                 sonoma:         "7c2ba3c8a22abeba1f4f2e5d4118d62b169124cd61f0c3fbdeecd16ccd158927"
-    sha256 cellar: :any,                 ventura:        "f77526a0a06e07ffba3e86a57c09391f3e962f221543ba424276beea2de6be29"
-    sha256 cellar: :any,                 monterey:       "0f4721b581fa57db435d884bc4af98ce7c58e3ba92262e2277676b1e44e4cb1f"
-    sha256 cellar: :any,                 big_sur:        "821ae58379b5a2465979686d50f3f54d26b7707e5aaa8180eea6d6da5559b07d"
-    sha256 cellar: :any_skip_relocation, x86_64_linux:   "48347e06cf3d3bd099d441f38de0d32296340334bebefa048550d8b8afcb426d"
-  end
 
   depends_on "gnu-sed" => :build
   depends_on "help2man" => :build
@@ -33,19 +21,34 @@ class Squashfs < Formula
   depends_on "xz"
   depends_on "zstd"
 
-  uses_from_macos "zlib"
+  on_linux do
+    depends_on "zlib-ng-compat"
+  end
+
+  # Fix Darwin `struct stat` field selection (`st_atimespec` vs `st_atim`).
+  patch do
+    url "https://github.com/plougher/squashfs-tools/commit/f88f4a659d6ab432a57e90fe2f6191149c6b343f.patch?full_index=1"
+    sha256 "3f3f568514c57fd50f508fef67e0e293a9668067801f42d4471b429a79bd1575"
+  end
+
+  bottle do
+    root_url "https://github.com/sclsj/homebrew-12/releases/download/monterey-arm64-pilot-49701705724"
+    sha256 cellar: :any, arm64_monterey: "6e9bb85c2bfdf673f93409d236dd271f715b884a86cbd2756688e9575da09761"
+  end
+
+  deny_network_access!
 
   def install
     args = %W[
-      EXTRA_CFLAGS=-std=gnu89
-      LZ4_DIR=#{Formula["lz4"].opt_prefix}
+      EXTRA_CFLAGS=-std=gnu99
+      LZ4_DIR=#{formula_opt_prefix("lz4")}
       LZ4_SUPPORT=1
-      LZO_DIR=#{Formula["lzo"].opt_prefix}
+      LZO_DIR=#{formula_opt_prefix("lzo")}
       LZO_SUPPORT=1
-      XZ_DIR=#{Formula["xz"].opt_prefix}
+      XZ_DIR=#{formula_opt_prefix("xz")}
       XZ_SUPPORT=1
       LZMA_XZ_SUPPORT=1
-      ZSTD_DIR=#{Formula["zstd"].opt_prefix}
+      ZSTD_DIR=#{formula_opt_prefix("zstd")}
       ZSTD_SUPPORT=1
       XATTR_SUPPORT=1
     ]
@@ -57,23 +60,15 @@ class Squashfs < Formula
       bin.install commands
     end
 
-    ENV.prepend_path "PATH", Formula["gnu-sed"].opt_libexec/"gnubin"
+    ENV.prepend_path "PATH", formula_opt_libexec("gnu-sed")/"gnubin"
     mkdir_p man1
-    cd "generate-manpages" do
+    cd "squashfs-tools/generate-manpages" do
       commands.each do |command|
         system "./#{command}-manpage.sh", bin, man1/"#{command}.1"
       end
     end
 
-    doc.install %W[
-      README-#{version}
-      USAGE-#{version.major_minor}
-      USAGE-MKSQUASHFS-#{version.major_minor}
-      USAGE-SQFSCAT-#{version.major_minor}
-      USAGE-SQFSTAR-#{version.major_minor}
-      USAGE-UNSQUASHFS-#{version.major_minor}
-      COPYING
-    ]
+    doc.install Dir["Documentation/#{version.major_minor}/*"]
   end
 
   test do
@@ -88,15 +83,15 @@ class Squashfs < Formula
     # Test mksquashfs can make a valid squashimg.
     #   (Also tests that `xz` support is properly linked.)
     system bin/"mksquashfs", "in/test1", "in/test2", "in/test3", "test.xz.sqsh", "-quiet", "-comp", "xz"
-    assert_predicate testpath/"test.xz.sqsh", :exist?
+    assert_path_exists testpath/"test.xz.sqsh"
     assert_match "Found a valid SQUASHFS 4:0 superblock on test.xz.sqsh.",
       shell_output("#{bin}/unsquashfs -s test.xz.sqsh")
 
     # Test unsquashfs can extract files verbatim.
     system bin/"unsquashfs", "-d", "out", "test.xz.sqsh"
-    assert_predicate testpath/"out/test1", :exist?
-    assert_predicate testpath/"out/test2", :exist?
-    assert_predicate testpath/"out/test3", :exist?
+    assert_path_exists testpath/"out/test1"
+    assert_path_exists testpath/"out/test2"
+    assert_path_exists testpath/"out/test3"
     assert shell_output("diff -r in/ out/")
   end
 end
