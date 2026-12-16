@@ -1,26 +1,23 @@
 class ChibiScheme < Formula
   desc "Small footprint Scheme for use as a C Extension Language"
   homepage "https://github.com/ashinn/chibi-scheme"
-  url "https://github.com/ashinn/chibi-scheme/archive/refs/tags/0.11.tar.gz"
-  sha256 "b4404d5304b51b243684702fa7b5f2d82f77cb7ef470bcfca1d94f8ed7660342"
+  url "https://github.com/ashinn/chibi-scheme/archive/refs/tags/0.12.tar.gz"
+  sha256 "b70a1147bc70a0f90df3fb6081bc99808237fd17a9accf9ee7a2cc20d95a4df0"
   license "BSD-3-Clause"
   head "https://github.com/ashinn/chibi-scheme.git", branch: "master"
 
   livecheck do
     url :stable
-    regex(/^v?(\d+(?:\.\d+)+)$/i)
+    strategy :github_latest
   end
 
+
   bottle do
-    sha256 arm64_sequoia:  "91aa4dee44f150abda4aed2001a7ed4a78abc923a0a550ea863b69d79d53998c"
-    sha256 arm64_sonoma:   "3aa850015f232c2e5eb9c4622ac5ad7356ebb07ad3562db673cc02eaf15550fa"
-    sha256 arm64_ventura:  "9bc3a2cee147f70c2370b3b2de9f081907c8a5e4399f2115eeddd76dc72dcc61"
-    sha256 arm64_monterey: "9e59a68ef1ebcabbf717e8b7f87e7b769f0f380ccdb64e46d4385bdccb53aec9"
-    sha256 sonoma:         "a406562fbc9f63a108759d19021614d67153b3d2821a4141e8a3d789e9d1b349"
-    sha256 ventura:        "a25bba1715b6a6c6005aed9b6e36ee15f61440fe46bd26a2e765060dc764cc13"
-    sha256 monterey:       "f82edaec5b649ae9c309a3f26c54444d55a25bf24fdbfb026774c9241a978d78"
-    sha256 x86_64_linux:   "395662059e73c41bc156117acff16a06d156e785d8ddd352788fd0b13df9540c"
+    root_url "https://github.com/sclsj/homebrew-12/releases/download/monterey-arm64-batch-49847607135"
+    sha256 cellar: "/opt/homebrew/Cellar", arm64_monterey: "58c3ea8a8cf373fae135f508818053151fbac97dc15bee852c749ad6130836c7"
   end
+
+  deny_network_access!
 
   def install
     ENV.deparallelize
@@ -31,8 +28,7 @@ class ChibiScheme < Formula
   end
 
   test do
-    output = `#{bin}/chibi-scheme -mchibi -e "(for-each write '(0 1 2 3 4 5 6 7 8 9))"`
+    output = shell_output("#{bin}/chibi-scheme -mchibi -e \"(for-each write '(0 1 2 3 4 5 6 7 8 9))\"")
     assert_equal "0123456789", output
-    assert_equal 0, $CHILD_STATUS.exitstatus
   end
 end
